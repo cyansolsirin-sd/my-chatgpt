@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elwynton Manor｜暴风雪山庄关系图</title>
+  <style>
+    :root {
+      --bg-dark: #121015;
+      --panel: rgba(19, 16, 22, 0.88);
+      --line: #7e6b4f;
+      --gold: #c7aa70;
+      --text: #ece5d8;
+      --danger: #641d1d;
+      --muted: #9e9587;
+      --accent: #314046;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Georgia", "Times New Roman", serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 20%, #2b2331 0%, #17131d 38%, #0f0d14 100%),
+        linear-gradient(135deg, rgba(255,255,255,0.05), rgba(0,0,0,0));
+      letter-spacing: 0.3px;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .header {
+      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.8vw, 1.8rem);
+      color: var(--gold);
+    }
+
+    .view-switch {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #201b26;
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    button:hover { background: #2b2434; }
+
+    .hidden { display: none !important; }
+
+    .view {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      padding: 14px;
+    }
+
+    /* 视图A：庄园总览（用CSS块面模拟平面图） */
+    .estate-map {
+      position: relative;
+      width: 100%;
+      min-height: 620px;
+      overflow: hidden;
+      border: 1px solid #4d3f2d;
+      background:
+        radial-gradient(circle at 70% 80%, rgba(80, 119, 98, 0.35), rgba(18, 16, 21, 0) 35%),
+        radial-gradient(circle at 28% 52%, rgba(95, 110, 76, 0.35), rgba(18, 16, 21, 0) 38%),
+        linear-gradient(140deg, #2d3940 0%, #232129 28%, #1b171f 58%, #101017 100%);
+    }
+
+    .zone {
+      position: absolute;
+      border: 1px solid rgba(199, 170, 112, 0.65);
+      background: rgba(35, 29, 40, 0.55);
+      color: #f0e2c5;
+      padding: 8px;
+      font-size: 0.9rem;
+      line-height: 1.3;
+    }
+
+    .zone strong { color: var(--gold); display: block; margin-bottom: 4px; }
+
+    .zone.main-building {
+      top: 12%; left: 34%; width: 34%; height: 40%;
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(199, 170, 112, 0.25) inset;
+    }
+
+    .zone.west-wing { top: 22%; left: 16%; width: 16%; height: 20%; }
+    .zone.servants { top: 58%; left: 32%; width: 20%; height: 16%; }
+    .zone.garden { top: 8%; right: 10%; width: 18%; height: 18%; }
+    .zone.lake { bottom: 8%; right: 8%; width: 24%; height: 24%; }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* 视图B：主楼剖面图 */
+    .floor-plan {
+      position: relative;
+      width: 100%;
+      min-height: 700px;
+      overflow: hidden;
+      border: 1px solid #4d3f2d;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 33.33%, rgba(255,255,255,0.07) 33.33% 33.6%, transparent 33.6% 66.66%, rgba(255,255,255,0.07) 66.66% 66.9%, transparent 66.9%),
+        linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px),
+        linear-gradient(135deg, #302733 0%, #1d1822 45%, #15121a 100%);
+      background-size: 100% 100%, 8.5% 100%, 100% 100%;
+    }
+
+    .label {
+      position: absolute;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(199, 170, 112, 0.4);
+      padding: 4px 6px;
+      font-size: 0.78rem;
+      color: #f0e2c5;
+    }
+
+    .character-dot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 56px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .character-dot img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+      background: #2a2630;
+    }
+
+    .character-dot span {
+      margin-top: 4px;
+      display: block;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      color: #f4eddc;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .servant-note {
+      position: absolute;
+      right: 6%;
+      bottom: 8%;
+      width: 170px;
+      background: rgba(29, 34, 38, 0.72);
+      border: 1px dashed rgba(199, 170, 112, 0.6);
+      padding: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* 模态框 */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 8, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 20;
+    }
+
+    .modal-card {
+      width: min(650px, 96vw);
+      max-height: 88vh;
+      overflow: auto;
+      background: #1a171f;
+      border: 1px solid var(--line);
+      padding: 16px;
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 9px;
+      background: #311f23;
+      border-color: #8a5561;
+    }
+
+    .profile {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .profile img {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #2a2630;
+      object-fit: cover;
+      aspect-ratio: 3/4;
+    }
+
+    .meta { color: var(--muted); margin: 6px 0; }
+
+    @media (max-width: 700px) {
+      .estate-map, .floor-plan { min-height: 520px; }
+      .profile { grid-template-columns: 1fr; }
+      .profile img { max-width: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Elwynton Manor · 暴风雪山庄互动图</h1>
+      <div class="view-switch">
+        <button id="toMapBtn">视图A：庄园总览</button>
+        <button id="toFloorBtn">视图B：主楼剖面</button>
+      </div>
+    </header>
+
+    <!-- 视图A：庄园总览 -->
+    <section id="mapView" class="view">
+      <div class="estate-map">
+        <div class="zone main-building" id="enterMainBuilding">
+          <strong>主楼（可点击进入）</strong>
+          三层结构：一层公共空间、二层核心家庭、三层次要成员与儿童
+        </div>
+        <div class="zone west-wing">
+          <strong>西翼</strong>
+          旁系家庭套间与儿童房，长廊贯穿。
+        </div>
+        <div class="zone servants">
+          <strong>仆人区</strong>
+          靠近厨房与后院，便于服务动线与信息流。
+        </div>
+        <div class="zone garden">
+          <strong>花园</strong>
+          密谈、散步、试探关系。
+        </div>
+        <div class="zone lake">
+          <strong>湖区</strong>
+          与主宅互相可视，夜间氛围强。
+        </div>
+      </div>
+      <p class="hint">提示：点击“主楼（可点击进入）”进入室内角色分布视图。</p>
+    </section>
+
+    <!-- 视图B：主楼剖面图 + 角色头像定位 -->
+    <section id="floorView" class="view hidden">
+      <div class="floor-plan" id="floorPlan">
+        <!-- 楼层标注（按你给的空间逻辑做了简化） -->
+        <div class="label" style="top:6%;left:3%;">三层：Lucy / Joyce 子女房</div>
+        <div class="label" style="top:39%;left:3%;">二层：Alyx&Osbert / Joyce&Luke / Pippa</div>
+        <div class="label" style="top:72%;left:3%;">一层：大厅 / 餐厅 / 厨房 / 通往西翼走廊</div>
+
+        <!-- 仆人信息入口（无头像，仅文本） -->
+        <div class="servant-note" id="servantNote">
+          <strong>仆人区信息</strong><br />
+          点击查看仆人名单（不显示头像）
+        </div>
+      </div>
+      <p class="hint">你可以在 JS 里的 <code>characters</code> 数组调整角色位置（left / top）和生死状态（isDead）。</p>
+    </section>
+  </main>
+
+  <!-- 模态框 -->
+  <div class="modal hidden" id="infoModal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="close-btn" id="closeModalBtn">关闭</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 角色数据源（核心要求）：
+     * - 不把角色写死在 HTML 中。
+     * - avatar 直接写成“角色名.jpg”形式，便于你后续替换成自己的素材。
+     * - location 用百分比，便于响应式缩放。
+     */
+    const characters = [
+      { id: 'alyx', name: 'Alyx', avatar: 'alyx.jpg', description: '长女，主楼二层套间。与丈夫 Osbert 同住，家族核心决策人之一。', location: { top: '46%', left: '35%' }, isDead: false },
+      { id: 'osbert', name: 'Osbert', avatar: 'osbert.jpg', description: 'Alyx 的丈夫，住主楼二层。行为谨慎，偏向秩序。', location: { top: '46%', left: '43%' }, isDead: false },
+      { id: 'joyce', name: 'Joyce', avatar: 'joyce.jpg', description: '次女，主楼二层套间。和 Luke 及孩子们联系最紧密。', location: { top: '48%', left: '57%' }, isDead: false },
+      { id: 'luke', name: 'Luke', avatar: 'luke.jpg', description: 'Joyce 的丈夫，主楼二层。与各支系关系复杂。', location: { top: '48%', left: '65%' }, isDead: false },
+      { id: 'pippa', name: 'Pippa', avatar: 'pippa.jpg', description: '三女，未婚，住主楼二层单间。行动相对自由。', location: { top: '43%', left: '76%' }, isDead: false },
+
+      { id: 'lucy', name: 'Lucy', avatar: 'lucy.jpg', description: 'Alyx 与 Osbert 之女，主楼三层，精神状态需照看。', location: { top: '17%', left: '32%' }, isDead: false },
+      { id: 'nathan', name: 'Nathan', avatar: 'nathan.jpg', description: 'Joyce 与 Luke 的长子，主楼三层套间。', location: { top: '18%', left: '56%' }, isDead: false },
+      { id: 'matthew', name: 'Matthew', avatar: 'matthew.jpg', description: 'Joyce 与 Luke 的次子，主楼三层套间。', location: { top: '22%', left: '63%' }, isDead: false },
+      { id: 'elizabeth', name: 'Elizabeth', avatar: 'elizabeth.jpg', description: 'Joyce 与 Luke 的长女，主楼三层套间。', location: { top: '15%', left: '70%' }, isDead: false },
+
+      { id: 'valentyne', name: 'Valentyne', avatar: 'valentyne.jpg', description: '西翼长子支系核心，和 Tamsyn 同住。', location: { top: '78%', left: '18%' }, isDead: false },
+      { id: 'tamsyn', name: 'Tamsyn', avatar: 'tamsyn.jpg', description: 'Valentyne 的妻子，西翼。', location: { top: '71%', left: '22%' }, isDead: false },
+      { id: 'richard', name: 'Richard', avatar: 'richard.jpg', description: '西翼次子支系核心，和 Matilda 同住。', location: { top: '78%', left: '34%' }, isDead: false },
+      { id: 'matilda', name: 'Matilda', avatar: 'matilda.jpg', description: 'Richard 的妻子，西翼。', location: { top: '71%', left: '39%' }, isDead: false },
+      { id: 'nelly', name: 'Nelly', avatar: 'nelly.jpg', description: '西翼寡居幼妹，和女儿 Cate 同住。', location: { top: '82%', left: '50%' }, isDead: false },
+      { id: 'thomas', name: 'Thomas', avatar: 'thomas.jpg', description: 'Valentyne 与 Tamsyn 的儿子。', location: { top: '70%', left: '13%' }, isDead: false },
+      { id: 'constance', name: 'Constance', avatar: 'constance.jpg', description: 'Richard 与 Matilda 的女儿。', location: { top: '83%', left: '29%' }, isDead: false },
+      { id: 'cate', name: 'Cate', avatar: 'cate.jpg', description: 'Nelly 的女儿。', location: { top: '72%', left: '54%' }, isDead: false }
+    ];
+
+    // 仆人名单（不显示头像，只通过文本弹窗展示）
+    const servantsText = [
+      '管家：Pierce（皮尔斯）',
+      '女管家：Mrs. Norris（诺里斯太太）',
+      'Lina、Hannah、Joanna、Susanna',
+      'Old Bess、Young Bess、Faith（厨房）',
+      'Jess、Mills、Elias、Peters',
+      'Hobbs、Giles、Jim、Daisy'
+    ].join('；');
+
+    const mapView = document.getElementById('mapView');
+    const floorView = document.getElementById('floorView');
+    const floorPlan = document.getElementById('floorPlan');
+    const modal = document.getElementById('infoModal');
+    const modalContent = document.getElementById('modalContent');
+
+    // 视图切换
+    document.getElementById('toMapBtn').addEventListener('click', () => showView('map'));
+    document.getElementById('toFloorBtn').addEventListener('click', () => showView('floor'));
+    document.getElementById('enterMainBuilding').addEventListener('click', () => showView('floor'));
+
+    function showView(view) {
+      const showMap = view === 'map';
+      mapView.classList.toggle('hidden', !showMap);
+      floorView.classList.toggle('hidden', showMap);
+    }
+
+    // 渲染角色（仅显示 isDead === false 的角色）
+    function renderCharacters() {
+      floorPlan.querySelectorAll('.character-dot').forEach(el => el.remove());
+
+      characters
+        .filter(character => !character.isDead)
+        .forEach(character => {
+          const dot = document.createElement('button');
+          dot.className = 'character-dot';
+          dot.style.top = character.location.top;
+          dot.style.left = character.location.left;
+          dot.innerHTML = `
+            <img src="${character.avatar}" alt="${character.name} 头像" />
+            <span>${character.name}</span>
+          `;
+
+          dot.addEventListener('click', () => openCharacterModal(character));
+          floorPlan.appendChild(dot);
+        });
+    }
+
+    // 角色信息弹窗
+    function openCharacterModal(character) {
+      modalContent.innerHTML = `
+        <article class="profile">
+          <img src="${character.avatar}" alt="${character.name} 大图" />
+          <div>
+            <h2>${character.name}</h2>
+            <p class="meta">ID：${character.id} ｜ 当前状态：${character.isDead ? '死亡' : '存活'}</p>
+            <p>${character.description}</p>
+          </div>
+        </article>
+      `;
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    // 仆人信息弹窗
+    document.getElementById('servantNote').addEventListener('click', () => {
+      modalContent.innerHTML = `
+        <article>
+          <h2>仆人区名单（仅文本）</h2>
+          <p>根据你的要求，仆人不以头像形式显示在地图中。</p>
+          <p>${servantsText}</p>
+        </article>
+      `;
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+    });
+
+    // 关闭弹窗（按钮 + 点击遮罩）
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeModal();
+    });
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    renderCharacters();
+  </script>
+</body>
+</html>
